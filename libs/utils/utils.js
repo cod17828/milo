@@ -1970,7 +1970,12 @@ async function decorateSection(section, idx) {
   if (embeddedLinks.length) {
     links = links.filter((link) => !embeddedLinks.includes(link));
   }
-
+  const { style, background, layout, delay, anchor, collapseUpsMobile } = section.dataset;
+  const hasSectionDataset = !!(style || background || layout || delay || anchor || collapseUpsMobile === 'on');
+  if (hasSectionDataset && getMetadata('foundation') !== 'c2' && !section.querySelector(':scope > .section-metadata')) {
+    const { initFromDataset } = await import('../blocks/section-metadata/section-metadata.js');
+    await initFromDataset(section);
+  }
   section.className = `${section.classList.contains('section') ? section.className : 'section'}`;
   section.dataset.status = 'decorated';
   return {
@@ -2870,7 +2875,13 @@ export async function loadArea(area = document) {
   }
 
   const htmlSections = [...area.querySelectorAll(isDoc ? 'body > main > div' : ':scope > div')];
-  htmlSections.forEach((section) => { section.className = 'section'; section.dataset.status = 'pending'; });
+  htmlSections.forEach((section) => { section.classList.add('section'); section.dataset.status = 'pending'; });
+
+  if (isDoc && htmlSections.length) {
+    const isC2Page = getMetadata('foundation') === 'c2';
+    const smBase = isC2Page ? `${config.base}/c2` : config.base;
+    loadStyle(`${smBase}/blocks/section-metadata/section-metadata.css`);
+  }
 
   if (area.querySelector('a[href*="/fragments/"], a[data-mep-lingo-section-swap], a[data-mep-lingo-block-swap], a[href*="#_inline"]')) {
     loadLink(`${config.base}/blocks/fragment/fragment.js`, { rel: 'modulepreload', crossorigin: 'anonymous' });
