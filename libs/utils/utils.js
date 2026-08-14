@@ -1970,12 +1970,7 @@ async function decorateSection(section, idx) {
   if (embeddedLinks.length) {
     links = links.filter((link) => !embeddedLinks.includes(link));
   }
-  const { style, background, layout, delay, anchor, collapseUpsMobile } = section.dataset;
-  const hasSectionDataset = !!(style || background || layout || delay || anchor || collapseUpsMobile === 'on');
-  if (hasSectionDataset && getMetadata('foundation') !== 'c2' && !section.querySelector(':scope > .section-metadata')) {
-    const { initFromDataset } = await import('../blocks/section-metadata/section-metadata.js');
-    await initFromDataset(section);
-  }
+
   section.className = `${section.classList.contains('section') ? section.className : 'section'}`;
   section.dataset.status = 'decorated';
   return {
@@ -2814,6 +2809,14 @@ async function resolveHighPriorityFragments(section) {
   }
 }
 
+async function loadSectionDataset(el) {
+  const { style, background, layout, delay, anchor, collapseUpsMobile } = el.dataset;
+  const hasSectionDataset = !!(style || background || layout || delay || anchor || collapseUpsMobile === 'on');
+  if (!hasSectionDataset || getMetadata('foundation') === 'c2' || el.querySelector(':scope > .section-metadata')) return;
+  const { initFromDataset } = await import('../blocks/section-metadata/section-metadata.js');
+  await initFromDataset(el);
+}
+
 async function processSection(section, config, isDoc, lcpSectionId) {
   await resolveHighPriorityFragments(section);
   const isLcpSection = lcpSectionId === section.idx;
@@ -2822,6 +2825,7 @@ async function processSection(section, config, isDoc, lcpSectionId) {
   await Promise.all([
     decoratePlaceholders(section.el, config),
     decorateIcons(section.el, config),
+    loadSectionDataset(section.el),
   ]);
   const loadBlocks = [...stylePromises];
   if (section.preloadLinks.length) {
