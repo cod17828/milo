@@ -35,6 +35,15 @@ const applyBackground = (colors, section) => {
   }
 };
 
+export function handleBackgroundText(text, section) {
+  if (!text || !section) return;
+  const colors = text.split('|').map((c) => c.trim());
+  applyBackground(colors, section);
+  Object.keys(mediaQueries).forEach((key) => {
+    mediaQueries[key].addEventListener('change', () => applyBackground(colors, section), 100);
+  });
+}
+
 export function handleBackground(div, section) {
   const pic = div.background.content?.querySelector('picture');
   if (pic) {
@@ -44,13 +53,7 @@ export function handleBackground(div, section) {
     section.insertAdjacentElement('afterbegin', pic);
   } else {
     const color = div.background.content?.textContent?.trim();
-    if (color) {
-      const colors = color.split('|').map((c) => c.trim());
-      applyBackground(colors, section);
-      Object.keys(mediaQueries).forEach((key) => {
-        mediaQueries[key].addEventListener('change', () => applyBackground(colors, section), 100);
-      });
-    }
+    handleBackgroundText(color, section);
   }
 }
 
@@ -167,5 +170,38 @@ export default async function init(el) {
   if (metadata.delay) handleDelay(metadata.delay.text, section);
   if (metadata.anchor) handleAnchor(metadata.anchor.text, section);
   if (metadata['collapse-ups-mobile']?.text === 'on') await handleCollapseSection(section);
+  addListAttrToSection(section);
+}
+
+// Fallback for sections authored without a .section-metadata block: the same
+// transformations can be triggered via data-* attributes set directly on the
+// section div (e.g. data-background="#9999ff", data-style="two-up, l-spacing").
+export async function initFromDataset(section) {
+  if (!section || section.querySelector(':scope > .section-metadata')) return;
+  const { style, background, layout, delay, anchor, collapseUpsMobile } = section.dataset;
+  if (style) {
+    await handleStyle(style.toLowerCase().trim(), section);
+    delete section.dataset.style;
+  }
+  if (background) {
+    handleBackgroundText(background.toLowerCase().trim(), section);
+    delete section.dataset.background;
+  }
+  if (layout) {
+    handleLayout(layout.toLowerCase().trim(), section);
+    delete section.dataset.layout;
+  }
+  if (delay) {
+    handleDelay(delay.toLowerCase().trim(), section);
+    delete section.dataset.delay;
+  }
+  if (anchor) {
+    handleAnchor(anchor.toLowerCase().trim(), section);
+    delete section.dataset.anchor;
+  }
+  if (collapseUpsMobile === 'on') {
+    await handleCollapseSection(section);
+    delete section.dataset.collapseUpsMobile;
+  }
   addListAttrToSection(section);
 }

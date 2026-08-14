@@ -2809,6 +2809,14 @@ async function resolveHighPriorityFragments(section) {
   }
 }
 
+async function loadSectionDataset(el) {
+  const { style, background, layout, delay, anchor, collapseUpsMobile } = el.dataset;
+  const hasSectionDataset = !!(style || background || layout || delay || anchor || collapseUpsMobile === 'on');
+  if (!hasSectionDataset || getMetadata('foundation') === 'c2' || el.querySelector(':scope > .section-metadata')) return;
+  const { initFromDataset } = await import('../blocks/section-metadata/section-metadata.js');
+  await initFromDataset(el);
+}
+
 async function processSection(section, config, isDoc, lcpSectionId) {
   await resolveHighPriorityFragments(section);
   const isLcpSection = lcpSectionId === section.idx;
@@ -2817,6 +2825,7 @@ async function processSection(section, config, isDoc, lcpSectionId) {
   await Promise.all([
     decoratePlaceholders(section.el, config),
     decorateIcons(section.el, config),
+    loadSectionDataset(section.el),
   ]);
   const loadBlocks = [...stylePromises];
   if (section.preloadLinks.length) {
@@ -2870,7 +2879,13 @@ export async function loadArea(area = document) {
   }
 
   const htmlSections = [...area.querySelectorAll(isDoc ? 'body > main > div' : ':scope > div')];
-  htmlSections.forEach((section) => { section.className = 'section'; section.dataset.status = 'pending'; });
+  htmlSections.forEach((section) => { section.classList.add('section'); section.dataset.status = 'pending'; });
+
+  if (isDoc && htmlSections.length) {
+    const isC2Page = getMetadata('foundation') === 'c2';
+    const smBase = isC2Page ? `${config.base}/c2` : config.base;
+    loadStyle(`${smBase}/blocks/section-metadata/section-metadata.css`);
+  }
 
   if (area.querySelector('a[href*="/fragments/"], a[data-mep-lingo-section-swap], a[data-mep-lingo-block-swap], a[href*="#_inline"]')) {
     loadLink(`${config.base}/blocks/fragment/fragment.js`, { rel: 'modulepreload', crossorigin: 'anonymous' });
